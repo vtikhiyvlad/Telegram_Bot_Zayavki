@@ -24,7 +24,7 @@ from telegram.ext import (
 )
 
 # ===================================================================
-# ====================== ЛОГГИРОВАНИЕ ======================
+# ====================== КРАСИВЫЙ ЛОГГЕР ======================
 # ===================================================================
 logging.basicConfig(
     level=logging.INFO,
@@ -33,6 +33,7 @@ logging.basicConfig(
 )
 log = logging.getLogger("docs_bot")
 
+# ====================== ЗАПУСК ======================
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 TEMPLATES = ROOT / "templates"
@@ -339,7 +340,6 @@ def make_accreditation_xlsx(people, output_path):
     wb.save(str(output_path))
 
 
-# ====================== РАБОТА С БАЗОЙ ======================
 def load_employee_db():
     if EMPLOYEE_DB.exists():
         try:
@@ -793,7 +793,7 @@ def log_user(update: Update, action: str, details: str = ""):
     )
 
 
-# ====================== ЗАПУСК ======================
+# ====================== ЗАПУСК БОТА ======================
 def main():
     if not TOKEN:
         raise SystemExit("Не задан BOT_TOKEN")
