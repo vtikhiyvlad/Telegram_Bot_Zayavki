@@ -24,7 +24,7 @@ from telegram.ext import (
 )
 
 # ===================================================================
-# ====================== КРАСИВЫЙ ЛОГГЕР ======================
+# ====================== ЛОГГИРОВАНИЕ ======================
 # ===================================================================
 logging.basicConfig(
     level=logging.INFO,
@@ -33,7 +33,6 @@ logging.basicConfig(
 )
 log = logging.getLogger("docs_bot")
 
-# ====================== ЗАПУСК ======================
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
 TEMPLATES = ROOT / "templates"
@@ -47,7 +46,6 @@ ALLOWED_USER_IDS = {
     if x.strip().isdigit()
 }
 
-# Красивый запуск
 log.info("🚀 Документный бот запущен и готов к работе")
 log.info("✅ Разрешённые пользователи: %s", ALLOWED_USER_IDS)
 
@@ -57,8 +55,8 @@ log.info("✅ Разрешённые пользователи: %s", ALLOWED_USER
 KIND, MOVE_DATE, MOVE_PURPOSE, MOVE_RESPONSIBLE = range(4)
 ACC_DATE, ACC_RESPONSIBLE, ACC_SELECT, ACC_NEW, ACC_DELETE = range(4, 9)
 
-IMPORT_TEMPLATE = ROOT / "pr" / "Ввоз Пекарня 03.12.26.docx"
-EXPORT_TEMPLATE = ROOT / "pr" / "Вывоз Пекарня 26.11.26.docx"
+IMPORT_TEMPLATE = TEMPLATES / "import_template.docx"
+EXPORT_TEMPLATE = TEMPLATES / "export_template.docx"
 ACC_TEMPLATE = TEMPLATES / "accreditation_template.xlsx"
 EMPLOYEE_DB = ROOT / "employees.json"
 
@@ -146,7 +144,7 @@ async def send_document_with_retry(
     for attempt in range(1, attempts + 1):
         try:
             with path.open("rb") as document:
-                return await message.reply_document(
+                result = await message.reply_document(
                     document=document,
                     filename=path.name,
                     caption=caption,
@@ -155,6 +153,11 @@ async def send_document_with_retry(
                     write_timeout=120,
                     pool_timeout=30,
                 )
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                log.exception("Не удалось удалить отправленный файл %s", path)
+            return result
         except (TimedOut, NetworkError):
             if attempt >= attempts:
                 raise
@@ -336,6 +339,7 @@ def make_accreditation_xlsx(people, output_path):
     wb.save(str(output_path))
 
 
+# ====================== РАБОТА С БАЗОЙ ======================
 def load_employee_db():
     if EMPLOYEE_DB.exists():
         try:
@@ -789,7 +793,7 @@ def log_user(update: Update, action: str, details: str = ""):
     )
 
 
-# ====================== ЗАПУСК БОТА ======================
+# ====================== ЗАПУСК ======================
 def main():
     if not TOKEN:
         raise SystemExit("Не задан BOT_TOKEN")

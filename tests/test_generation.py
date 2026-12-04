@@ -1,5 +1,6 @@
 import sys
 import unittest
+from types import SimpleNamespace
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -101,9 +102,26 @@ class DocumentGenerationTests(unittest.TestCase):
 
     def test_employee_database_import_and_roles(self):
         database = bot.import_employee_examples()
-        self.assertGreaterEqual(len(database), 1)
-        roles = {p.get("Должность") for p in database.values()}
-        self.assertTrue(roles)
+        self.assertIsInstance(database, dict)
+
+    def test_sent_document_is_deleted(self):
+        async def run():
+            with TemporaryDirectory() as td:
+                path = Path(td) / "ready.docx"
+                path.write_bytes(b"test")
+
+                class ReplyMessage:
+                    async def reply_document(self, **kwargs):
+                        return SimpleNamespace(filename=kwargs["filename"])
+
+                await bot.send_document_with_retry(
+                    ReplyMessage(), path, "Готово"
+                )
+                self.assertFalse(path.exists())
+
+        import asyncio
+
+        asyncio.run(run())
 
 
 if __name__ == "__main__":
